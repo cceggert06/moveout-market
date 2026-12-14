@@ -12,6 +12,7 @@
   let me = null;          // the signed-in demo user (a row of v_people)
   let people = [];
   let categories = [];
+  let demo = false;       // true = running the in-browser demo copy, not our live Supabase
   const state = { cat: 'All', q: '', flash: '' };
 
   // ---------- small helpers ----------
@@ -62,12 +63,29 @@
         <p class="small muted" style="margin:0">Find both in Supabase: Project Settings → API. Never use the service_role key.</p>
         ${message ? `<p class="err" role="alert">${esc(message)}</p>` : ''}
         <button class="btn">Connect</button>
-      </form>`;
+      </form>
+      <button class="btn plain" data-demo>Explore the demo instead (no key needed)</button>`;
   }
 
   async function connect(url, key) {
     if (!window.supabase || !window.supabase.createClient) throw new Error('The Supabase library did not load. Check your internet connection.');
+    demo = false;
     sb = window.supabase.createClient(url, key);
+    await loadPeople();
+  }
+
+  // Demo mode: a copy of our database runs in this browser (see demo.js), so no key is needed
+  async function startDemo() {
+    document.getElementById('top').hidden = true;
+    document.getElementById('tabs').hidden = true;
+    app.innerHTML = `<p class="muted center pad">Loading the demo database in your browser…</p>`;
+    const mod = window.MoveOutDemo || await import('./demo.js');
+    sb = await mod.createDemoClient();
+    demo = true;
+    await loadPeople();
+  }
+
+  async function loadPeople() {
     people = await run(sb.from('v_people').select('*').order('id'));
     if (!people.length) throw new Error('Connected, but there are no users yet. Load the seed data first.');
     categories = await run(sb.from('categories').select('id, name').order('id'));
@@ -225,6 +243,12 @@
   }
 
   function settings() {
+    if (demo) return `
+      <h2>Connection</h2>
+      <div class="card" style="padding:14px;display:flex;flex-direction:column;gap:10px">
+        <p class="small" style="margin:0">You're using the <b>demo copy</b> of our database, running in this browser. To use the live Supabase database, connect with the project URL and anon key.</p>
+        <button class="btn" id="goLive">Connect to the live database</button>
+      </div>`;
     return `
       <h2>Connection</h2>
       <div class="card" style="padding:14px;display:flex;flex-direction:column;gap:10px">
@@ -244,7 +268,8 @@
     header();
     try {
       const screens = { browse, sell, mine, insights, settings };
-      app.innerHTML = m ? await detail(Number(m[1])) : await (screens[tab] || browse)();
+      const banner = demo ? `<div class="banner small"><div><b>Demo mode.</b> A copy of our Supabase database from Dec 13 is running in your browser, so no key is needed. Changes you make reset when you reload. <a href="#settings">Connect to the live database</a></div></div>` : '';
+      app.innerHTML = banner + (m ? await detail(Number(m[1])) : await (screens[tab] || browse)());
     } catch (err) {
       app.innerHTML = `<p class="err" role="alert">Couldn't load this screen: ${esc(err.message)}</p><button class="btn plain" data-retry>Try again</button>`;
     }
@@ -282,6 +307,8 @@
       if ('back' in t.dataset) { history.length > 1 ? history.back() : go('browse'); return; }
       if ('retry' in t.dataset) { render(); return; }
       if (t.id === 'disconnect') { save(KEY_URL, null); save(KEY_ANON, null); sb = null; renderSetup(); return; }
+      if (t.id === 'goLive') { renderSetup(); return; }
+      if ('demo' in t.dataset) { await startDemo(); go('browse'); return; }
       if (t.dataset.save) {
         t.disabled = true;
         const id = Number(t.dataset.save);
@@ -358,7 +385,11 @@
   // ---------- start ----------
   (async () => {
     const url = load(KEY_URL), key = load(KEY_ANON);
-    if (!url || !key) { renderSetup(); return; }
+    if (!url || !key) {
+      try { await startDemo(); render(); }
+      catch (err) { renderSetup('The demo could not load (' + err.message + '). You can still connect to the live database.'); }
+      return;
+    }
     try { await connect(url, key); render(); }
     catch (err) { renderSetup('Could not connect: ' + err.message); }
   })();
