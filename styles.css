@@ -5,6 +5,7 @@
   --soft: #F0EEE7; --err: #A3261B;
 }
 * { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
 html { background: #E9E7DF; }
 body { margin: 0; color: var(--ink); font: 15px/1.45 Inter, system-ui, sans-serif; }
 h1, h2, h3 { font-family: "Space Grotesk", Inter, sans-serif; margin: 0; line-height: 1.15; }
