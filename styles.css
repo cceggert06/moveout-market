@@ -99,7 +99,7 @@ form.stack textarea { height: 80px; padding: 10px 12px; resize: vertical; }
 .linkish { all: unset; cursor: pointer; font-weight: 600; font-size: 14px; }
 
 .chart { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
-.bar { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) 5em; gap: 8px; align-items: center; font-size: 12px; }
+.bar { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 12px; }
 .bar .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #3A3F38; }
 .bar .val { text-align: right; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .track { height: 14px; background: var(--soft); border-radius: 4px; overflow: hidden; display: flex; }

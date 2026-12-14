@@ -38,7 +38,9 @@
     Electronics: ['#D9E6F2', '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>'],
     Decor: ['#E6DDF0', '<path d="M9 3h6l-1 7h-4zM12 10v8M8 21h8"/>'],
     Kitchen: ['#F3D9CF', '<path d="M4 11h16a8 8 0 0 1-16 0zM9 4c0 2 2 2 2 4M14 4c0 2 2 2 2 4"/>'],
-    Textbooks: ['#E2E8D3', '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7"/>']
+    Textbooks: ['#E2E8D3', '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7"/>'],
+    'Bikes & Outdoor': ['#D7ECEA', '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l2 8"/>'],
+    'Bedding & Bath': ['#F1E1EA', '<path d="M3 18v-7h18v7M3 14h18M6 11V8a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/>']
   };
   const ph = (cat, cls = 'ph') => {
     const s = CAT_STYLE[cat] || ['#E3E1D9', ''];
@@ -84,12 +86,12 @@
 
   // ---------- screens ----------
   async function browse() {
-    let feed = sb.from('v_browse').select('*').eq('school_id', me.school_id);   // Q1
+    let feed = sb.from('q1_available_listings').select('*').eq('school_id', me.school_id);   // Ava's Query 1
     if (state.cat !== 'All') feed = feed.eq('category', state.cat);
     if (state.q) feed = feed.ilike('title', `%${state.q}%`);
     const [rows, urgent] = await Promise.all([
-      run(feed.order('created_at', { ascending: false }).limit(60)),
-      run(sb.from('v_last_chance').select('*').eq('school_id', me.school_id).limit(12))   // Q6
+      run(feed.order('price', { ascending: true }).limit(60)),
+      run(sb.from('q5_expiring_soon').select('*').eq('school_id', me.school_id).limit(12))   // Ava's Query 5
     ]);
     const cats = ['All', ...categories.map((c) => c.name)];
     return `
@@ -97,12 +99,12 @@
         <input type="search" id="q" placeholder="Search mini fridges, desks, textbooks…" aria-label="Search listings" value="${esc(state.q)}"></label>
       <div class="chips" role="group" aria-label="Category">${cats.map((c) => `<button class="chip" data-cat="${esc(c)}" aria-pressed="${c === state.cat}">${esc(c)}</button>`).join('')}</div>
       ${urgent.length ? `
-        <div class="sechead"><h2>Last chance</h2><span class="small muted">Gone within 3 days</span></div>
+        <div class="sechead"><h2>Ending soon</h2><span class="small muted">Nearest pickup deadlines</span></div>
         <div class="row-scroll">${urgent.map((r) => `
           <button class="mini" data-open="${esc(r.id)}">${ph(r.category)}
-            <span style="display:flex;flex-direction:column;gap:2px"><span class="t">${esc(r.title)}</span><span class="price">${esc(money(r.price))}</span><span class="left">${esc(leftLabel(r.days_left))}</span></span>
+            <span style="display:flex;flex-direction:column;gap:2px"><span class="t">${esc(r.title)}</span><span class="price">${esc(money(r.price))}</span><span class="left">${esc(leftLabel(r.days_remaining))}</span></span>
           </button>`).join('')}</div>` : ''}
-      <div class="sechead"><h2>${state.cat === 'All' ? 'Just listed' : esc(state.cat)}</h2><span class="small muted">${rows.length}${rows.length === 60 ? '+' : ''} available</span></div>
+      <div class="sechead"><h2>${state.cat === 'All' ? 'Cheapest first' : esc(state.cat)}</h2><span class="small muted">${rows.length}${rows.length === 60 ? '+' : ''} available</span></div>
       ${rows.length ? `<div class="grid">${rows.map((r) => `
         <button class="item" data-open="${esc(r.id)}">${ph(r.category)}
           <span class="b"><span class="t">${esc(r.title)}</span>
@@ -172,7 +174,7 @@
   async function mine() {
     const [rows, quiet] = await Promise.all([
       run(sb.from('v_listing_detail').select('*').eq('seller_id', me.id).order('created_at', { ascending: false })),
-      run(sb.from('v_quiet_listings').select('*').eq('seller_id', me.id))   // Q2
+      run(sb.from('q2_listings_without_saves').select('*').eq('seller_id', me.id))   // Ava's Query 2
     ]);
     rows.sort((a, b) => (a.status === 'sold') - (b.status === 'sold'));
     const sold = rows.filter((r) => r.status === 'sold');
@@ -187,12 +189,12 @@
         <div class="card stat"><b>${sold.length}</b><span class="small muted">Sold</span></div>
         <div class="card stat"><b>${esc(money(earned))}</b><span class="small muted">Earned</span></div>
       </div>
-      ${quiet.length ? `<div class="banner"><b aria-hidden="true">!</b><div><b>${quiet.length} ${quiet.length === 1 ? 'listing has' : 'listings have'} no messages yet</b><div>${quiet.map((q) => esc(q.title)).join(', ')}. Try a lower price before move-out.</div></div></div>` : ''}
+      ${quiet.length ? `<div class="banner"><b aria-hidden="true">!</b><div><b>${quiet.length} ${quiet.length === 1 ? 'listing has' : 'listings have'} no saves yet</b><div>${quiet.map((q) => esc(q.title)).join(', ')}. Nobody has saved these, so try a lower price or a better description.</div></div></div>` : ''}
       ${rows.length ? rows.map((r) => `
         <div class="card mine">${ph(r.category)}
           <div class="grow"><button class="linkish" data-open="${esc(r.id)}">${esc(r.title)}</button>
             <span class="price">${esc(money(r.price))}</span>
-            <span class="small ${quietIds.has(r.id) ? 'left' : 'muted'}">${r.status === 'sold' ? 'Sold' : quietIds.has(r.id) ? 'No messages yet' : esc(r.message_count) + ' messages'} · ${esc(r.save_count)} saves</span></div>
+            <span class="small ${quietIds.has(r.id) ? 'left' : 'muted'}">${r.status === 'sold' ? 'Sold' : quietIds.has(r.id) ? 'No saves yet' : esc(r.save_count) + ' saves'} · ${esc(r.message_count)} messages</span></div>
           ${r.status === 'sold' ? `<span class="tag">Sold</span>` : `<button class="btn ghost" data-sold="${esc(r.id)}">Mark sold</button>`}
         </div>`).join('') : `<p class="muted">You haven't listed anything yet. <a href="#sell">Sell something</a>.</p>`}`;
   }
@@ -203,25 +205,22 @@
   }
 
   async function insights() {
-    const [cats, schools, saved, speed] = await Promise.all([
-      run(sb.from('v_category_stats').select('*')),   // Q3
-      run(sb.from('v_school_sales').select('*')),     // Q4
-      run(sb.from('v_most_saved').select('*')),       // Q5
-      run(sb.from('v_days_to_sell').select('*'))      // Q7
+    const [byCat, status, prices] = await Promise.all([
+      run(sb.from('q3_available_by_category').select('*')),   // Ava's Query 3
+      run(sb.from('q4_status_breakdown').select('*')),        // Ava's Query 4
+      run(sb.from('q6_avg_price_by_category').select('*'))    // Ava's Query 6
     ]);
-    const totalSold = schools.reduce((s, r) => s + Number(r.sold), 0);
-    const total = schools.reduce((s, r) => s + Number(r.sold) + Number(r.not_sold), 0);
-    const maxSchool = Math.max(1, ...schools.map((r) => Number(r.sold) + Number(r.not_sold)));
-    const fastest = speed[0], slowest = speed[speed.length - 1];
+    const top = byCat[0];
+    const cheapest = prices[0];
+    const sold = status.find((r) => r.status === 'sold');
+    const STATUS_LABEL = { available: 'Available', pending: 'Pending', sold: 'Sold' };
+    const statusRows = status.map((r) => ({ ...r, label: STATUS_LABEL[r.status] || r.status }));
     return `
-      <div><h2>${fastest ? `Fastest to sell: ${esc(fastest.category)}, ${esc(fastest.avg_days_to_sell)} days` : 'Insights'}</h2>
-        <p class="muted small" style="margin:4px 0 0">${slowest && slowest !== fastest ? `${esc(slowest.category)} is slowest at ${esc(slowest.avg_days_to_sell)} days. ` : ''}${totalSold} of ${total} listings have sold. Every chart is a live query.</p></div>
-      <div class="card chart"><h3>Listings by category</h3><span class="small muted">Count · average price</span>${bars(cats, 'category', 'listings', (r) => r.listings + ' · ' + money(r.avg_price ?? 0))}</div>
-      <div class="card chart"><h3>Sold vs. still for sale by school</h3>
-        <div class="legend"><span><i style="background:var(--acc)"></i>Sold</span><span><i style="background:var(--amber)"></i>Not sold</span></div>
-        ${schools.map((r) => `<div class="bar"><span class="lab">${esc(r.school)}</span><div class="track"><div class="fill" style="width:${(Number(r.sold) / maxSchool * 100).toFixed(1)}%"></div><div class="fill amberf" style="width:${(Number(r.not_sold) / maxSchool * 100).toFixed(1)}%"></div></div><span class="val">${esc(r.sold)} / ${esc(Number(r.sold) + Number(r.not_sold))}</span></div>`).join('')}</div>
-      <div class="card chart"><h3>Most-saved listings</h3><span class="small muted">Top 10 by saves</span>${bars(saved, 'title', 'saves', (r) => r.saves)}</div>
-      <div class="card chart"><h3>Days to sell, by category</h3><span class="small muted">Average for sold items</span>${bars(speed, 'category', 'avg_days_to_sell', (r) => r.avg_days_to_sell + ' days')}</div>
+      <div><h2>${top ? `Most available: ${esc(top.category)}, ${esc(top.total_listings)} listings` : 'Insights'}</h2>
+        <p class="muted small" style="margin:4px 0 0">${cheapest ? `Most affordable on average: ${esc(cheapest.category)} at ${esc(money(cheapest.average_price))}. ` : ''}${sold ? `${esc(sold.percentage)}% of all listings have sold. ` : ''}Every chart is a live query.</p></div>
+      <div class="card chart"><h3>Available listings by category</h3><span class="small muted">Query 3 · which categories have the most for sale</span>${bars(byCat, 'category', 'total_listings', (r) => r.total_listings)}</div>
+      <div class="card chart"><h3>Listing status breakdown</h3><span class="small muted">Query 4 · share of all listings by status</span>${bars(statusRows, 'label', 'percentage', (r) => r.percentage + '% · ' + r.total_listings)}</div>
+      <div class="card chart"><h3>Average price by category</h3><span class="small muted">Query 6 · cheapest categories first (low–high)</span>${bars(prices, 'category', 'average_price', (r) => money(r.average_price) + ' (' + money(r.lowest_price) + '–' + money(r.highest_price) + ')')}</div>
       <p class="small muted center"><a href="#settings">Connection settings</a></p>`;
   }
 
