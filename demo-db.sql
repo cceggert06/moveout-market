@@ -1224,11 +1224,9 @@ INSERT INTO public.messages (id,listing_id,sender_id,receiver_id,body,sent_at) O
 ('117','62','23','5','Thanks!','2026-12-06 11:59:00+00'),
 ('118','34','2','28','Could you send another photo?','2026-11-17 01:54:00+00'),
 ('119','34','28','2','Yes it is! When works for you?','2026-11-17 06:49:00+00'),
-('120','7','14','15','Could you send another photo?','2026-12-06 11:59:00+00'),
-('121','207','1','39','Hi!','2026-12-14 00:17:32.050672+00');
+('120','7','14','15','Could you send another photo?','2026-12-06 11:59:00+00');
 
 INSERT INTO public.saved_listings (user_id,listing_id,saved_at) VALUES
-('1','207','2026-12-14 00:17:33.778594+00'),
 ('2','16','2026-11-20 19:00:00+00'),
 ('2','36','2026-11-04 11:53:00+00'),
 ('3','43','2026-12-06 11:59:00+00'),
