@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MoveOut Market</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="phone">
+    <header class="top" id="top" hidden>
+      <div class="toprow">
+        <h1>MoveOut Market</h1>
+        <span class="pill amber" id="countdown"></span>
+      </div>
+      <label class="who">Signed in as
+        <select id="userSel" aria-label="Demo user"></select>
+      </label>
+    </header>
+
+    <main id="app"><p class="muted center pad">Loading…</p></main>
+
+    <nav class="tabs" id="tabs" aria-label="Screens" hidden>
+      <a href="#browse" data-tab="browse">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Browse</a>
+      <a href="#sell" data-tab="sell">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Sell</a>
+      <a href="#mine" data-tab="mine">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>My listings</a>
+      <a href="#insights" data-tab="insights">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Insights</a>
+    </nav>
+  </div>
+
+  <!-- Supabase's official browser library (pinned version) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
